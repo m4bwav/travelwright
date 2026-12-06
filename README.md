@@ -16,6 +16,8 @@ Local facts in the checklist (car-seat laws, airport rides, store hours) come wi
 
 ## Install
 
+New to this? Start with [Getting started](https://github.com/m4bwav/travelwright/wiki/Getting-Started).
+
 In Claude Code:
 
     /plugin marketplace add m4bwav/travelwright
@@ -33,7 +35,7 @@ Ask your agent:
 - "Are we ready for Thanksgiving travel?"
 - "What do the kids need for the flight?"
 
-Behind the skill is `tw.py`, standard-library Python 3.9+, which you can also run yourself:
+Behind the skill is `tw.py`, standard-library [Python 3.9+](https://github.com/m4bwav/travelwright/wiki/Install-Python), which you can also run yourself:
 
 ```
 python skills/travelwright/scripts/tw.py extract emails.json --people <people dir> -o trip.json
