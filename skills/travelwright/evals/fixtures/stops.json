@@ -1,0 +1,29 @@
+{
+  "origin": {"name": "Denver, CO", "utc_offset": -6},
+  "destination": {"name": "Nashville, TN", "utc_offset": -5, "arrive_by": "2027-03-20T17:30"},
+  "depart": "2027-03-19T08:00",
+  "direct": {"minutes": 980, "miles": 1160},
+  "party": 5,
+  "needs": {"pool": true, "kids": true},
+  "expected_high_f": 52,
+  "candidates": [
+    {"name": "Lakeshore Resort", "town": "Columbia, MO", "utc_offset": -5,
+     "leg1": {"minutes": 620, "miles": 715}, "leg2": {"minutes": 400, "miles": 430},
+     "rate": 220, "total": 246, "parking": 0, "max_occupancy": 4, "min_check_in_age": 21,
+     "pool": {"type": "outdoor", "heated": true, "open_on_date": true, "kids": true},
+     "url": "https://example.com/lakeshore", "checked": "2027-03-01", "verified": true},
+    {"name": "Pinecrest Suites", "town": "Kansas City, MO", "utc_offset": -5,
+     "leg1": {"minutes": 520, "miles": 605}, "leg2": {"minutes": 480, "miles": 555},
+     "rate": 199, "total": 219, "parking": 28, "max_occupancy": 6,
+     "pool": {"type": "indoor", "heated": true, "open_on_date": true, "kids": true, "closes": "22:00"},
+     "url": "https://example.com/pinecrest", "checked": "2027-03-01", "verified": true},
+    {"name": "Example Grand Hotel", "town": "St. Louis, MO", "utc_offset": -5,
+     "leg1": {"minutes": 745, "miles": 850}, "leg2": {"minutes": 270, "miles": 310},
+     "rate": 269, "max_occupancy": 4, "bed_guaranteed": false,
+     "pool": {"type": "indoor", "closes": "21:00"},
+     "url": "https://example.com/grand", "checked": "2027-03-01", "verified": false},
+    {"name": "Sample Inn", "town": "Salina, KS", "utc_offset": -5,
+     "leg1": {"minutes": 360, "miles": 435},
+     "pool": {"type": "both", "open_on_date": true, "kids": true}}
+  ]
+}

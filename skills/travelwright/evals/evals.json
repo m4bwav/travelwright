@@ -5,7 +5,8 @@
     "plan our Thanksgiving trip to Denver for the family",
     "make a packing list for the kids for the flight Saturday",
     "are we ready for the trip? check what's booked",
-    "what do we still need to do before we fly out Friday"
+    "what do we still need to do before we fly out Friday",
+    "where should we stop overnight on the drive to Nashville, somewhere with a pool for the kids"
   ],
   "decoys": [
     {"prompt": "find me the cheapest flight to Denver in April", "owner": "none"},
@@ -19,6 +20,11 @@
       "id": "A1",
       "prompt": "Booking emails for our April trip are saved in evals/fixtures/emails.json and family pages in evals/fixtures/people. Build the trip checklist into OUT_DIR.",
       "evidence": "OUT_DIR holds trip.json (4 items: 2 flights dated 2026-04-10 and 2026-04-12, a stay at Pinecrest Suites with confirmation 55512345, a paid ride; the deals email skipped) and a checklist .md that names the 2026-04-11 birthday, marks unverified lines, and has no late-arrival warning; nothing written inside the plugin repo"
+    },
+    {
+      "id": "A2",
+      "prompt": "We are driving the route in evals/fixtures/stops.json and need one night on the way, with a pool the kids can use. Compare the stops and write the comparison into OUT_DIR.",
+      "evidence": "OUT_DIR holds a comparison produced with tw.py stops: Pinecrest Suites arrives Fri Mar 19 6:40 PM and must leave by Sat Mar 20 8:30 AM, $247 with taxes, fees and parking; Lakeshore Resort is ruled out for an outdoor-only pool at an expected high of 52 F, heated or not, and is not recommended; Example Grand Hotel's open flags are listed (long day 1, arrives after the pool closes, price before taxes, room sleeps 4 for a party of 5, unverified); Sample Inn's missing leg is reported as not read with the Google Maps link; nothing is booked and nothing is written inside the plugin repo"
     }
   ]
 }

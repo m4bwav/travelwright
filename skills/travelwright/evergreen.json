@@ -11,13 +11,13 @@
   },
   "protocol": "plugin",
   "source": null,
-  "topic": "Family trip planning: car-seat laws by state, TSA rules, cannabis and medicine travel rules, rideshare vs rental costs, booking email formats",
+  "topic": "Family trip planning: car-seat laws by state, TSA rules, cannabis and medicine travel rules, rideshare vs rental costs, booking email formats, overnight stops on a drive (hotel fees, pool access, drive-time sources)",
   "tier": "moderate",
   "interval_days": 30,
   "last_checked": "2026-11-20",
   "next_due": "2026-12-20",
   "verify_at_use": true,
-  "search_plan": "tsa.gov What Can I Bring and REAL ID; state car-seat statutes (NHTSA, GHSA tables); Uber/Lyft car-seat pages; airline confirmation email format changes",
+  "search_plan": "tsa.gov What Can I Bring and REAL ID; state car-seat statutes (NHTSA, GHSA tables); Uber/Lyft car-seat pages; airline confirmation email format changes; hotel resort and destination fee practice (FTC junk-fee rule), Google Maps directions page format",
   "volatile_claims": [
     {
       "claim": "NY requires a child restraint until the 8th birthday (VTL 1229-c)",
@@ -53,6 +53,16 @@
       "claim": "Japan bans amphetamine ADHD medicines even with prescription; Vyvanse needs advance permit",
       "checked": "2026-11-20",
       "recheck_days": 180
+    },
+    {
+      "claim": "Hotel totals ran 7 to 30 percent over the headline nightly rate once taxes and mandatory resort or destination fees ($20-$64 a night) were added (five hotels, one night)",
+      "checked": "2026-12-12",
+      "recheck_days": 180
+    },
+    {
+      "claim": "Google Maps directions pages (google.com/maps/dir/A/B) load in a browser and show typical-traffic time and miles",
+      "checked": "2026-12-12",
+      "recheck_days": 90
     }
   ],
   "contradiction": null,
@@ -78,7 +88,7 @@
     }
   ],
   "counts": {
-    "learnings": 10,
+    "learnings": 23,
     "changes": 2,
     "research": 2,
     "tests": 1
