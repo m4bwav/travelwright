@@ -148,6 +148,91 @@ class Render(unittest.TestCase):
             with open(out, encoding="utf-8") as f:
                 self.assertIn("# Trip checklist", f.read())
 
+    def test_drive_trip(self):
+        trip = {"trip": {"start": "2027-03-19", "end": "2027-03-20"}, "items": [
+            {"kind": "drive", "date": "2027-03-19", "from": "Denver", "to": "Kansas City", "minutes": 520,
+             "miles": 605, "depart": "8:00 AM", "source": "plan", "verified": True},
+            {"kind": "stay", "name": "Pinecrest Suites", "check_in": "2027-03-19", "check_out": "2027-03-20", "verified": False},
+            {"kind": "drive", "date": "2027-03-20", "from": "Kansas City", "to": "Nashville", "minutes": 480,
+             "miles": None, "depart": None, "source": "plan", "verified": False}]}
+        self.assertFalse(tw.is_abroad(trip))  # no flights, but drive legs: domestic unless the file says so
+        md = tw.render(trip, today="2027-03-18")
+        self.assertIn("- Fri Mar 19: Drive Denver to Kansas City, 8 h 40 min (605 mi), leave 8:00 AM", md)
+        self.assertIn("## In the car", md)
+        self.assertIn("Driving east loses an hour", md)
+        self.assertIn("confirm the pool is open that night", md)
+        self.assertNotIn("ConfirmID", md)
+        self.assertNotIn("6 months left", md)
+        self.assertIn("drive Kansas City to Nashville: not found in email: miles, depart", md)
+        trip["abroad"] = True  # a border crossing by car, set by hand
+        self.assertIn("6 months left", tw.render(trip, today="2027-03-18"))
+
+
+class Stops(unittest.TestCase):
+    PLAN = os.path.join(FIX, "stops.json")
+
+    @classmethod
+    def setUpClass(cls):
+        with open(cls.PLAN, encoding="utf-8") as f:
+            cls.plan = json.load(f)
+        cls.res = tw.stops(cls.plan)
+        cls.by = {r["name"]: r for r in cls.res["stops"]}
+
+    def test_times_cross_the_zone_line(self):
+        r = self.by["Pinecrest Suites"]  # 8:00 at UTC-6, 520 min + 4 breaks, read at UTC-5
+        self.assertEqual(r["arrive_stop"], "Fri Mar 19, 6:40 PM")
+        self.assertEqual(r["leave_by"], "Sat Mar 20, 8:30 AM")  # 5:30 PM less 480 min and 4 breaks
+        self.assertEqual((r["total_minutes"], r["extra_minutes_vs_direct"]), (1000, 20))
+        self.assertEqual((r["cost"], r["cost_basis"], r["flags"]), (247, "with taxes and fees", []))
+
+    def test_outdoor_pool_in_the_cold_is_ruled_out(self):
+        r = self.by["Lakeshore Resort"]  # heated, open, children allowed: still not a pool stop at 52 F
+        self.assertFalse(r["fits"])
+        self.assertIn("outdoor pool only and expected high 52 F", r["ruled_out"][0])
+        self.assertEqual(self.res["stops"][-1]["name"], "Lakeshore Resort")  # ruled-out stops sort last
+        warm = json.loads(json.dumps(self.plan))
+        warm["expected_high_f"] = 88
+        self.assertTrue({r["name"]: r for r in tw.stops(warm)["stops"]}["Lakeshore Resort"]["fits"])
+        unknown = json.loads(json.dumps(self.plan))
+        del unknown["expected_high_f"]  # no high given: March counts as cold
+        self.assertFalse({r["name"]: r for r in tw.stops(unknown)["stops"]}["Lakeshore Resort"]["fits"])
+        unknown["needs"]["outdoor_pool_ok"] = True  # the user said an outdoor pool is fine
+        self.assertTrue({r["name"]: r for r in tw.stops(unknown)["stops"]}["Lakeshore Resort"]["fits"])
+
+    def test_flags(self):
+        f = "; ".join(self.by["Example Grand Hotel"]["flags"])
+        for want in ("day 1 is 12 h 25 min", "arrives after the pool closes (21:00)", "children in the pool not confirmed",
+                     "pool hours on the date not confirmed", "before taxes and mandatory fees", "bed type not guaranteed",
+                     "room sleeps 4, party is 5", "not checked against the hotel's own page"):
+            self.assertIn(want, f)
+        self.assertIn("check-in needs an adult of 21 or over", self.by["Lakeshore Resort"]["flags"])
+
+    def test_missing_leg_gives_a_maps_link(self):
+        r = self.by["Sample Inn"]
+        self.assertIsNone(r["leave_by"])
+        self.assertEqual(self.res["to_check"], [{"what": "Sample Inn: leg2 drive time",
+                                                 "open": "https://www.google.com/maps/dir/Salina%2C+KS/Nashville%2C+TN"}])
+
+    def test_early_start_flag(self):
+        plan = json.loads(json.dumps(self.plan))
+        plan["destination"]["arrive_by"] = "2027-03-20T15:00"
+        r = {r["name"]: r for r in tw.stops(plan)["stops"]}["Pinecrest Suites"]
+        self.assertIn("day 2 has to start by 6:00 AM", r["flags"])
+
+    def test_zone_needed(self):
+        plan = json.loads(json.dumps(self.plan))
+        del plan["origin"]["utc_offset"]
+        with self.assertRaises(ValueError):
+            tw.stops(plan)
+
+    def test_cli_markdown(self):
+        py = [sys.executable, os.path.join(SKILL, "scripts", "tw.py")]
+        r = subprocess.run(py + ["stops", self.PLAN, "--md"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("| Pinecrest Suites, Kansas City, MO | 8 h 40 min | Fri Mar 19, 6:40 PM | Sat Mar 20, 8:30 AM | 8 h 00 min | +20 min |", r.stdout)
+        self.assertIn("Ruled out:", r.stdout)
+        self.assertIn("- Lakeshore Resort: outdoor pool only", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

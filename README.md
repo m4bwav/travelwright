@@ -13,6 +13,7 @@ Local facts in the checklist (car-seat laws, airport rides, store hours) come wi
 - Car seats by age and by the destination state's law, and where a rideshare or taxi can or cannot take a young child.
 - Controlled medicines abroad: amphetamine medicines are banned in Japan, and the UAE needs a permit or a declaration at arrival.
 - Rental car against rideshare, with the arithmetic shown, redone when you correct a fact.
+- On a long drive, where to stop for the night: each stop worked back from when you have to arrive, across time zones, with the full price. A hotel whose pool is outdoors is ruled out for a cold night.
 
 ## Install
 
@@ -41,9 +42,12 @@ Behind the skill is `tw.py`, standard-library [Python 3.9+](https://github.com/m
 python skills/travelwright/scripts/tw.py extract emails.json --people <people dir> -o trip.json
 python skills/travelwright/scripts/tw.py events trip.json --people <people dir>
 python skills/travelwright/scripts/tw.py render trip.json --people <people dir> -o packing-plan.md
+python skills/travelwright/scripts/tw.py stops plan.json --md
 ```
 
 `extract` pulls flights, stays, rental cars and rides out of saved email JSON (Gmail connector output, raw Gmail API messages, or plain `{subject, from, date, body}`). `events` lists birthdays and US holidays inside the trip. `render` writes the checklist. Fields: [trip-schema.md](skills/travelwright/references/trip-schema.md).
+
+`stops` compares overnight stops on a multi-day drive from a plan file you or your agent fill in (drive times, prices, pool facts): when you would reach each stop, the latest you can leave it to make your deadline, the cost, and what is still unchecked. Fields and method: [road-trip.md](skills/travelwright/references/road-trip.md).
 
 ## Privacy
 

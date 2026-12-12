@@ -1,5 +1,11 @@
 # Changelog: travelwright
 
+## 0.5.0 (2026-12-12)
+- New `tw.py stops`: compares overnight stops on a multi-day drive from a plan.json. Works back from the arrival deadline in each place's time zone (arrival at the stop, latest time to leave it), minutes against the direct drive, cost with parking, flags to resolve, and Google Maps links for legs not read yet. `--md` prints a table.
+- Fit the date (SKILL rule 5, L-012): with a pool wanted, an outdoor-only pool is ruled out below 75 F, or from November to March when no high is given, heated or not, unless the plan records that the user is fine with it. A closed pool or one that bars children is ruled out too.
+- trip.json takes hand-written `drive` items; render prints them, adds road-trip lines and an "In the car" section, and no longer treats a no-flight road trip as abroad (L-023).
+- New reference [references/road-trip.md](references/road-trip.md): order of work for picking the stop and the plan.json fields. Research R-20261212-1; learnings L-012 to L-023; fixture evals/fixtures/stops.json (made-up route) and 8 tests.
+
 ## 0.4.1 (2026-11-20)
 - render shows the passport and controlled-medicine lines only for trips abroad (any flight code outside a list of large US airports, no flights, or `"abroad": true` in trip.json). The first real trip, a domestic one, printed them.
 

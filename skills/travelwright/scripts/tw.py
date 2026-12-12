@@ -6,6 +6,7 @@ Standard library only (Python 3.9+). Prints JSON unless told to write a file.
   tw.py extract <email.json>... [-o trip.json]   flights, hotels, cars, rides from saved emails
   tw.py events  <trip.json> --people <dir>       birthdays and US holidays inside the trip dates
   tw.py render  <trip.json> [--people <dir>] [-o checklist.md] [--today YYYY-MM-DD]
+  tw.py stops   <plan.json> [--md] [-o file]     compare overnight stops on a multi-day drive
 
 An email JSON file is either one message or a list of them. Each message may be the Gmail
 connector's get_message output or a plain {"subject", "from", "date", "body"} object; HTML
@@ -18,6 +19,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
@@ -378,11 +380,22 @@ RSW JAX OGG ABQ BUR ONT BDL MKE OMA TUL OKC ELP BOI ANC RNO PBI MEM RIC ORF CHS 
 HPN ISP PVD MHT PWM BTV SDF LIT BHM GSP TUS SJU""".split())
 
 
+def hm(minutes):
+    """520 -> '8 h 40 min'; None -> '?'."""
+    if minutes is None:
+        return "?"
+    h, m = divmod(int(round(minutes)), 60)
+    return ("%d h %02d min" % (h, m)) if h else ("%d min" % m)
+
+
 def is_abroad(trip):
-    """trip['abroad'] wins when set; else any flight code outside US_AIRPORTS (or no flights) counts."""
+    """trip['abroad'] wins when set; else any flight code outside US_AIRPORTS counts, and so does a trip
+    with neither flights nor drive legs."""
     if trip.get("abroad") is not None:
         return bool(trip["abroad"])
     codes = [c for i in trip["items"] if i["kind"] == "flight" for c in (i.get("from"), i.get("to")) if c]
+    if not codes and any(i["kind"] == "drive" for i in trip["items"]):
+        return False  # a road trip with no flights: set "abroad": true by hand for a border crossing
     return not codes or any(c not in US_AIRPORTS for c in codes)
 
 
@@ -413,7 +426,14 @@ def render(trip, people_dir=None, today=None):
         elif k == "ride":
             lines.append("- Ride: %s on %s, %s%s" % (it.get("company") or "?", day(it.get("date")),
                                                      "already paid" if it.get("paid") else "payment not seen", flag))
+        elif k == "drive":
+            miles = " (%s mi)" % it["miles"] if it.get("miles") else ""
+            lines.append("- %s: Drive %s to %s, %s%s, leave %s%s" % (
+                day(it.get("date")), it.get("from") or "?", it.get("to") or "?", hm(it.get("minutes")), miles,
+                it.get("depart") or "?", flag))
     first_flight = next((i for i in trip["items"] if i["kind"] == "flight" and i.get("date")), None)
+    flying = any(i["kind"] == "flight" for i in trip["items"])
+    driving = any(i["kind"] == "drive" for i in trip["items"])
     lines += ["", "## Today (%s)" % day(today), ""]
     if first_flight:
         lines.append("- [ ] Check in online 24 hours before %s %s; save boarding passes offline." % (first_flight["flight"], day(first_flight["date"])))
@@ -430,19 +450,190 @@ def render(trip, people_dir=None, today=None):
     lines.append("- [ ] Count every daily medicine for the trip length plus spares; leave school-only ones home.")
     if abroad:
         lines.append("- [ ] Flying abroad with controlled medicines (ADHD stimulants, strong painkillers)? Japan: do not carry amphetamine medicines at all, even with a prescription; others need a permit ahead. UAE: amphetamine and other ADHD stimulant medicines are allowed (Schedule II) up to the stay or one month's supply, whichever is less, with the prescription and an attested medical report; get e-approval before the trip.")
-    lines.append("- [ ] IDs: every adult (18+) needs a REAL ID or passport for domestic flights; without one TSA ConfirmID costs $45 per adult (pay.gov, valid 10 days, may still be refused). Children under 18 with an adult need no ID domestically.")
+    if driving:
+        lines.append("- [ ] Road trip: fill the tank the night before, check tyres and fluids, and plan a stop about every 2 hours with children.")
+        lines.append("- [ ] Driving east loses an hour at each time-zone line: work back from the arrival time in the destination's zone (tw.py stops does it).")
+        if any(i["kind"] == "stay" for i in trip["items"]):
+            lines.append("- [ ] Overnight stop: photo ID and the card used to book at check-in (some resorts want the adult checking in to be 21 or over); confirm the pool is open that night before promising a swim.")
+    if flying or not driving:
+        lines.append("- [ ] IDs: every adult (18+) needs a REAL ID or passport for domestic flights; without one TSA ConfirmID costs $45 per adult (pay.gov, valid 10 days, may still be refused). Children under 18 with an adult need no ID domestically.")
     if abroad:
         lines.append("- [ ] Abroad: a passport for every traveller, children included; check its expiry against the destination's rule (many want 6 months left). A child's passport (under 16) lasts 5 years and renewing needs both parents in person.")
     lines += ["- [ ] Download shows, games and offline maps.", "",
-              "## Carry-on", "", "- [ ] IDs, boarding passes, chargers, medicines in original bottles, snacks, a change of clothes per child.", "",
+              "## Carry-on" if flying or not driving else "## In the car", "",
+              "- [ ] IDs, boarding passes, chargers, medicines in original bottles, snacks, a change of clothes per child." if flying or not driving
+              else "- [ ] Chargers, medicines in original bottles, snacks, water, a change of clothes per child; an overnight bag on top so the rest stays packed, swimsuits in it if the stop has a pool.", "",
               "## Clothes", "", "- [ ] Check the forecast the morning you leave (weather.gov); say so if no forecast exists yet.", "",
               "## Per person", "", "- [ ] One line per traveller from their FamilyTree page: medicines, diet, sensory needs, car seat by age at travel.", "",
               "## Open questions", ""]
     for it in trip["items"]:
         missing = [k for k, v in it.items() if v is None and k not in ("verified",)]
         if missing:
-            lines.append("- %s %s: not found in email: %s" % (it["kind"], it.get("flight") or it.get("name") or it.get("company") or "", ", ".join(missing)))
+            label = it.get("flight") or it.get("name") or it.get("company") or (
+                "%s to %s" % (it.get("from") or "?", it.get("to") or "?") if it["kind"] == "drive" else "")
+            lines.append("- %s %s: not found in email: %s" % (it["kind"], label, ", ".join(missing)))
     return "\n".join(lines).rstrip() + "\n"
+
+
+# ---- stops: compare overnight stops on a multi-day drive ----
+
+SWIM_HIGH_F = 75  # below this expected high an outdoor pool does not count as a pool
+COLD_MONTHS = {11, 12, 1, 2, 3}  # no high given: assume too cold for an outdoor pool (northern winter)
+
+
+def _zone(place):
+    """A tzinfo from utc_offset (hours on the travel date) or, where tz data is installed, tz."""
+    if place.get("utc_offset") is not None:
+        return dt.timezone(dt.timedelta(hours=float(place["utc_offset"])))
+    if place.get("tz"):
+        try:
+            from zoneinfo import ZoneInfo
+            return ZoneInfo(place["tz"])
+        except Exception:
+            raise ValueError("%s: time zone %r is not available here; give utc_offset in hours instead"
+                             % (place.get("name") or "place", place["tz"]))
+    raise ValueError("%s: give utc_offset (hours from UTC on the travel date) or tz" % (place.get("name") or "place"))
+
+
+def _local(iso, place):
+    return dt.datetime.fromisoformat(iso).replace(tzinfo=_zone(place))
+
+
+def clock(d):
+    return "%s %d, %d:%02d %s" % (d.strftime("%a %b"), d.day, d.hour % 12 or 12, d.minute, "AM" if d.hour < 12 else "PM")
+
+
+def maps_url(a, b):
+    """A Google Maps directions page; open it in a browser and read the time and miles."""
+    return "https://www.google.com/maps/dir/%s/%s" % (urllib.parse.quote_plus(a), urllib.parse.quote_plus(b))
+
+
+def _hhmm(s):
+    h, m = s.split(":")
+    return int(h) * 60 + int(m)
+
+
+def _pool_checks(c, plan, night, arrive, flags, out):
+    """Pool rules. An outdoor pool in cold weather is not a pool: rule the stop out instead of flagging it."""
+    needs = plan.get("needs") or {}
+    p = c.get("pool") or {}
+    kind = p.get("type")
+    if kind == "none":
+        out.append("no pool")
+    elif kind is None:
+        flags.append("pool type (indoor or outdoor) not confirmed on the hotel's own page")
+    elif kind == "outdoor":
+        high = c.get("expected_high_f", plan.get("expected_high_f"))
+        cold = high < SWIM_HIGH_F if high is not None else (night is not None and night.month in COLD_MONTHS)
+        if cold and not needs.get("outdoor_pool_ok"):
+            why = "expected high %s F" % high if high is not None else "a cold month"
+            out.append("outdoor pool only and %s: not a pool stop in that weather%s" % (
+                why, ", heated or not" if p.get("heated") else ""))
+        elif high is None:
+            flags.append("outdoor pool: give expected_high_f for the night before counting it")
+    if kind in ("indoor", "outdoor", "both"):
+        if p.get("open_on_date") is False:
+            out.append("pool closed on the date")
+        elif p.get("open_on_date") is None:
+            flags.append("pool hours on the date not confirmed (seasonal and holiday closures)")
+        if needs.get("kids"):
+            if p.get("kids") is False:
+                out.append("children not allowed in the pool")
+            elif p.get("kids") is None:
+                flags.append("children in the pool not confirmed")
+        if p.get("closes") and arrive is not None:
+            left = _hhmm(p["closes"]) - (arrive.hour * 60 + arrive.minute)
+            if left <= 0:
+                flags.append("arrives after the pool closes (%s)" % p["closes"])
+            elif left < 60:
+                flags.append("only %d min of pool time before it closes (%s)" % (left, p["closes"]))
+
+
+def stops(plan):
+    """Work each candidate stop back from the arrival deadline, in each place's own time zone."""
+    o, dest = plan["origin"], plan["destination"]
+    per2h = plan.get("break_minutes_per_2h", 15)
+    breaks = lambda minutes: int(minutes // 120) * per2h
+    depart = _local(plan["depart"], o) if plan.get("depart") else None
+    arrive_by = _local(dest["arrive_by"], dest) if dest.get("arrive_by") else None
+    night = depart.date() if depart else (arrive_by.date() - dt.timedelta(days=1) if arrive_by else None)
+    needs = plan.get("needs") or {}
+    direct = (plan.get("direct") or {}).get("minutes")
+    earliest = _hhmm(plan.get("earliest_start", "07:00"))
+    max_day = plan.get("max_day_minutes", 600)
+    rows, to_check = [], []
+    if direct is None:
+        to_check.append({"what": "direct drive time", "open": maps_url(o["name"], dest["name"])})
+    for c in plan.get("candidates", []):
+        where = c.get("town") or c["name"]
+        l1, l2 = (c.get("leg1") or {}).get("minutes"), (c.get("leg2") or {}).get("minutes")
+        links = {"leg1": maps_url(o["name"], where), "leg2": maps_url(where, dest["name"])}
+        flags, out = [], []
+        for leg, val in (("leg1", l1), ("leg2", l2)):
+            if val is None:
+                to_check.append({"what": "%s: %s drive time" % (c["name"], leg), "open": links[leg]})
+                flags.append("%s drive time not read" % leg)
+        zone = _zone(c)
+        arrive = (depart + dt.timedelta(minutes=l1 + breaks(l1))).astimezone(zone) if depart and l1 is not None else None
+        leave = (arrive_by - dt.timedelta(minutes=l2 + breaks(l2))).astimezone(zone) if arrive_by and l2 is not None else None
+        if l1 is not None and l1 > max_day:
+            flags.append("day 1 is %s at the wheel before breaks" % hm(l1))
+        if leave is not None and leave.hour * 60 + leave.minute < earliest:
+            flags.append("day 2 has to start by %s" % clock(leave).split(", ")[1])
+        if needs.get("pool"):
+            _pool_checks(c, plan, night, arrive, flags, out)
+        total, rate = c.get("total"), c.get("rate")
+        if total is None and rate is None:
+            cost, basis = None, None
+            flags.append("price not read")
+        else:
+            cost = (total if total is not None else rate) + (c.get("parking") or 0)
+            basis = "with taxes and fees" if total is not None else "before taxes and fees"
+            if total is None:
+                flags.append("price is before taxes and mandatory fees")
+        if c.get("bed_guaranteed") is False:
+            flags.append("bed type not guaranteed at this rate")
+        if plan.get("party") and c.get("max_occupancy") and c["max_occupancy"] < plan["party"]:
+            flags.append("room sleeps %d, party is %d: price a suite or two rooms" % (c["max_occupancy"], plan["party"]))
+        if (c.get("min_check_in_age") or 0) > 18:
+            flags.append("check-in needs an adult of %d or over" % c["min_check_in_age"])
+        if not c.get("verified"):
+            flags.append("not checked against the hotel's own page")
+        both = l1 is not None and l2 is not None
+        rows.append({
+            "name": c["name"], "town": c.get("town"), "fits": not out, "ruled_out": out,
+            "day1_minutes": l1, "day2_minutes": l2, "total_minutes": l1 + l2 if both else None,
+            "extra_minutes_vs_direct": l1 + l2 - direct if both and direct is not None else None,
+            "arrive_stop": clock(arrive) if arrive else None, "leave_by": clock(leave) if leave else None,
+            "cost": cost, "cost_basis": basis, "pool": (c.get("pool") or {}).get("type"),
+            "flags": flags, "maps": links, "url": c.get("url"), "checked": c.get("checked")})
+    rows.sort(key=lambda r: not r["fits"])  # stable: stops that fit first, input order kept
+    return {"depart": clock(depart) if depart else None, "arrive_by": clock(arrive_by) if arrive_by else None,
+            "direct_minutes": direct, "break_minutes_per_2h": per2h, "stops": rows, "to_check": to_check,
+            "note": "Times are local to each place. Drive times and prices are what the plan file holds; reread them before booking."}
+
+
+def stops_md(res):
+    lines = ["# Overnight stops", "",
+             "Leave %s, arrive by %s. Breaks: %d min per 2 hours of driving. Direct drive: %s." % (
+                 res["depart"] or "?", res["arrive_by"] or "?", res["break_minutes_per_2h"], hm(res["direct_minutes"])), "",
+             "| Stop | Day 1 | Arrive | Leave by | Day 2 | Extra | Cost | Pool | Check |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in res["stops"]:
+        if not r["fits"]:
+            continue
+        x = r["extra_minutes_vs_direct"]
+        extra = "?" if x is None else ("+" if x >= 0 else "-") + hm(abs(x))
+        cost = "$%s %s" % (("%.2f" % r["cost"]).rstrip("0").rstrip("."), r["cost_basis"]) if r["cost"] is not None else "?"
+        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            "%s, %s" % (r["name"], r["town"]) if r["town"] else r["name"], hm(r["day1_minutes"]), r["arrive_stop"] or "?",
+            r["leave_by"] or "?", hm(r["day2_minutes"]), extra, cost, r["pool"] or "?", "; ".join(r["flags"]) or "nothing open"))
+    gone = [r for r in res["stops"] if not r["fits"]]
+    if gone:
+        lines += ["", "Ruled out:", ""] + ["- %s: %s" % (r["name"], "; ".join(r["ruled_out"])) for r in gone]
+    if res["to_check"]:
+        lines += ["", "Still to read:", ""] + ["- %s: %s" % (t["what"], t["open"]) for t in res["to_check"]]
+    return "\n".join(lines) + "\n"
 
 
 def main(argv=None):
@@ -455,7 +646,26 @@ def main(argv=None):
     b = sub.add_parser("events"); b.add_argument("trip"); b.add_argument("--people", required=True)
     c = sub.add_parser("render"); c.add_argument("trip"); c.add_argument("--people"); c.add_argument("-o", "--out")
     c.add_argument("--today")
+    d = sub.add_parser("stops"); d.add_argument("plan"); d.add_argument("--md", action="store_true")
+    d.add_argument("-o", "--out")
     args = ap.parse_args(argv)
+    if args.cmd == "stops":
+        with open(args.plan, encoding="utf-8") as f:
+            try:
+                res = stops(json.load(f))
+            except (ValueError, KeyError) as e:
+                print(json.dumps({"error": "plan file: %s" % (e if isinstance(e, ValueError) else "missing %s" % e)}))
+                return 2
+        text = stops_md(res) if args.md else json.dumps(res, indent=2, ensure_ascii=False) + "\n"
+        if args.out:
+            os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+            with open(args.out, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            print(json.dumps({"wrote": args.out, "stops": len(res["stops"]),
+                              "fit": sum(r["fits"] for r in res["stops"]), "to_check": len(res["to_check"])}))
+        else:
+            print(text, end="")
+        return 0
     if args.cmd == "extract":
         trip = extract(args.emails)
         if args.people:
