@@ -311,12 +311,23 @@ def nth_weekday(y, mo, weekday, n):
     return last - dt.timedelta(days=(last.weekday() - weekday) % 7)
 
 
+def easter(y):
+    """Easter Sunday, Gregorian (anonymous algorithm, Meeus 1991): most shops and many restaurants close."""
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * k) // 451
+    n = h + k - 7 * m + 114
+    return dt.date(y, n // 31, n % 31 + 1)
+
+
 def us_holidays(y):
     return {
         dt.date(y, 1, 1): "New Year's Day", nth_weekday(y, 1, 0, 3): "Martin Luther King Jr. Day",
         nth_weekday(y, 2, 0, 3): "Presidents' Day", nth_weekday(y, 5, 0, -1): "Memorial Day",
         dt.date(y, 6, 19): "Juneteenth", dt.date(y, 7, 4): "Independence Day",
-        nth_weekday(y, 9, 0, 1): "Labor Day", dt.date(y, 10, 31): "Halloween",
+        nth_weekday(y, 9, 0, 1): "Labor Day", nth_weekday(y, 10, 0, 2): "Columbus Day / Indigenous Peoples' Day",
+        easter(y): "Easter Sunday", dt.date(y, 10, 31): "Halloween", dt.date(y, 11, 11): "Veterans Day",
         nth_weekday(y, 11, 3, 4): "Thanksgiving", nth_weekday(y, 11, 3, 4) + dt.timedelta(days=1): "Black Friday",
         dt.date(y, 12, 24): "Christmas Eve", dt.date(y, 12, 25): "Christmas Day", dt.date(y, 12, 31): "New Year's Eve",
     }
@@ -360,7 +371,9 @@ def events(trip, people_dir):
             try:
                 d = dt.date(y, b["month"], b["day"])
             except ValueError:
-                continue
+                if (b["month"], b["day"]) != (2, 29):
+                    continue
+                d = dt.date(y, 2, 28)  # born on 29 February: celebrated on the 28th in a common year
             if s <= d <= e:
                 age = " (turns %d)" % (y - b["year"]) if b["year"] else ""
                 out.append({"date": d.isoformat(), "event": "%s's birthday%s" % (b["name"], age), "kind": "birthday"})
@@ -456,9 +469,9 @@ def render(trip, people_dir=None, today=None):
         if any(i["kind"] == "stay" for i in trip["items"]):
             lines.append("- [ ] Overnight stop: photo ID and the card used to book at check-in (some resorts want the adult checking in to be 21 or over); confirm the pool is open that night before promising a swim.")
     if flying or not driving:
-        lines.append("- [ ] IDs: every adult (18+) needs a REAL ID or passport for domestic flights; without one TSA ConfirmID costs $45 per adult (pay.gov, valid 10 days, may still be refused). Children under 18 with an adult need no ID domestically.")
+        lines.append("- [ ] IDs: every adult (18+) needs a REAL ID or passport for domestic flights; without one TSA ConfirmID costs $45 per adult (pay.gov, valid 10 days, may still be refused); an ID up to two years past its date is accepted. Children under 18 with an adult need no ID domestically.")
     if abroad:
-        lines.append("- [ ] Abroad: a passport for every traveller, children included; check its expiry against the destination's rule (many want 6 months left). A child's passport (under 16) lasts 5 years and renewing needs both parents in person.")
+        lines.append("- [ ] Abroad: a passport for every traveller, children included; check its expiry against the destination's rule (many want 6 months left). A child's passport (under 16) lasts 5 years and renewing needs both parents in person. Entry permits: the UK wants an ETA for each traveller, babies included (gov.uk); ETIAS for Europe is not running yet, do not pay anyone for one.")
     lines += ["- [ ] Download shows, games and offline maps.", "",
               "## Carry-on" if flying or not driving else "## In the car", "",
               "- [ ] IDs, boarding passes, chargers, medicines in original bottles, snacks, a change of clothes per child." if flying or not driving
@@ -643,7 +656,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("extract"); a.add_argument("emails", nargs="+"); a.add_argument("-o", "--out")
     a.add_argument("--people", help="FamilyTree people folder: adds events to trip.json")
-    b = sub.add_parser("events"); b.add_argument("trip"); b.add_argument("--people", required=True)
+    b = sub.add_parser("events"); b.add_argument("trip"); b.add_argument("--people", help="FamilyTree people folder: adds birthdays")
     c = sub.add_parser("render"); c.add_argument("trip"); c.add_argument("--people"); c.add_argument("-o", "--out")
     c.add_argument("--today")
     d = sub.add_parser("stops"); d.add_argument("plan"); d.add_argument("--md", action="store_true")

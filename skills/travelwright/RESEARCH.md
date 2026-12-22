@@ -1,6 +1,36 @@
 # Research: travelwright
 
-Primary sources first. Each entry: ID, date checked, claim, source, magnitude. Recheck volatile claims per evergreen.json.
+Primary sources first. Each entry: ID, date checked, claim, source, magnitude. Recheck volatile claims per [evergreen.json](evergreen.json). Used by [SKILL.md](SKILL.md) and [references/road-trip.md](references/road-trip.md). Changes are in [CHANGELOG.md](CHANGELOG.md), lessons in [LEARNINGS.md](LEARNINGS.md) and their [archive](LEARNINGS-ARCHIVE.md), test runs in [TESTS.md](TESTS.md).
+
+## Search plan
+
+Subject (what a traveller may carry and must show):
+tsa.gov (liquids, identification, ConfirmID, medical marijuana), the DEA's rulings on marijuana and the hemp limit, Japan's Narcotics Control Department, the emirates' medicine permit. For trips abroad: gov.uk for the ETA, travel-europe.europa.eu for ETIAS and EES.
+
+Practice (children in cars, rides, hotels):
+the state table of the Insurance Institute for Highway Safety (iihs.org, "seat belt law table"), Uber's car-seat page and FAQ, NYC 311 on taxis and for-hire vehicles, 16 CFR part 464 on hotel fees.
+
+Tooling (mail and maps):
+airline, hotel and ride confirmation layouts that `tw.py extract` misreads, the Google Maps directions page, FlightStats.
+
+Testing (does the plan hold up):
+lines of a finished checklist that turned out wrong on the trip, new cases for the evals.
+
+
+## R-20261222-1: second refresh (2026-12-22)
+
+- Cannabis: since 2026-04-28 marijuana in FDA-approved products and marijuana covered by a state medical licence is Schedule III. All other marijuana, adult-use shops included, stays in Schedule I. On 2026-12-18 the DEA's judge recommended leaving it there; the Administrator decides after a waiting period of at least 25 days. The April order is about licence holders and does not mention travel or state lines. TSA's page (updated 2026-04-27) no longer says that marijuana is illegal under federal law. It says that officers do not search for drugs and refer illegal substances to a law enforcement officer. Source: [Federal Register 2026-08176](https://govinfo.gov/content/pkg/FR-2026-04-28/html/2026-08176.htm), [TSA](https://www.tsa.gov/travel/security-screening/whatcanibring/items/medical-marijuana), [National Law Review](https://natlawreview.com/article/not-so-fast-dea-judge-recommends-against-broader-marijuana-rescheduling-now-watch). Magnitude: 0.5.
+- Hemp: the exception in R-20261120-1 is out of date. Since 2026-12-11 a finished hemp product may hold at most 0.4 mg of THC and similar cannabinoids per container, and hemp is measured by total THC. Products with cannabinoids that the plant cannot make lost the exception on 2026-11-12. That covers most hemp THC gummies and drinks and many full-spectrum CBD oils, also those bought legally before. The DEA says that it treats them like other Schedule I substances. At least ten states say that they will not enforce the limit, Florida says that it will, and a lawsuit is open. Prescribed Epidiolex is not affected. Source: [OFW Law on the two dates](https://ofwlaw.com/federal-hemp-ban/), [CNBC 2026-12-11](https://www.cnbc.com/2026/12/11/federal-hemp-thc-limits-take-effect.html), [Stateline 2026-12-22](https://stateline.org/2026/12/22/confusion-reigns-as-some-states-try-to-protect-hemp-following-federal-ban/). Magnitude: 0.8 (the old advice would pack a controlled substance).
+- Uber Car Seat: seven areas now, New York, Los Angeles, San Francisco, Miami, Atlanta, Washington DC and Orlando. Reserve ahead, $10 on top of the fare, one Nuna RAVA for a child of 5 to 65 lb and at most 49 inches. Orlando and Washington DC use an IMMI GO seat instead: check its limits in the app. The parent straps the child in and answers for the fit. Source: [Uber](https://www.uber.com/us/en/ride/car-seat/), [Uber's FAQ](https://www.uber.com/us/en/blog/car-seat-faq/). Magnitude: 0.5 (was two cities).
+- New York taxis and app rides: the city says that a child restraint is not required in a taxi or a for-hire vehicle, app-based trips included, and that the driver must let you install your own. This settles the open question in R-20261120-2. The statute exempts taxis and liveries for passengers under 8; bill S9800 to end that sat in committee in 2026. Source: [NYC 311](https://portal.311.nyc.gov/article/?kanumber=KA-03372), [VTL 1229-c](https://newyork.public.law/laws/n.y._vehicle_and_traffic_law_section_1229-c), [S9800](https://www.nysenate.gov/legislation/bills/2025/S9800). Magnitude: 0.3.
+- State car-seat law on one page: the table of the Insurance Institute for Highway Safety lists age, height and weight, the fine and the rear-seat rule for every state (December 2026). New York is unchanged: a child restraint until the 8th birthday. Source: [IIHS](https://www.iihs.org/research-areas/seat-belts/seat-belt-law-table). Magnitude: 0.3 (new source rule).
+- California from 2027-01-01: a child of 8 to 15 counts as buckled up only when the belt passes a five-step fit test (back against the seat, knees over the edge, shoulder belt on chest and shoulder, lap belt on the thighs, can sit so for the whole trip). A child who fails needs a booster. Under 8 and below 4 ft 9 in a restraint stays required. Source: IIHS table, footnote 3, and [LCW](https://www.lcwlegal.com/news/ab-435-updates-passenger-seatbelt-restraint-requirements/) on AB 435. Magnitude: 0.4.
+- Identification: unchanged. ConfirmID is $45, valid for 10 days, paid on pay.gov before the checkpoint, not refundable, and may still fail. TSA takes an accepted ID up to two years after it expired. Children under 18 need none on domestic flights. Source: [TSA identification](https://www.tsa.gov/travel/security-screening/identification), [ConfirmID](https://www.tsa.gov/tsaconfirm-id). Magnitude: 0.1.
+- Liquids: unchanged in the US, 3.4 oz containers in one quart bag. Some airports abroad allow containers up to 2 litres (Heathrow, Gatwick and Edinburgh among them). A bag packed that way fails at a transfer or on the way home. Source: [TSA](https://www.tsa.gov/travel/security-screening/liquids-aerosols-gels-rule), [Which?](https://www.which.co.uk/news/article/100ml-rule-at-uk-airports-security-new-scanners-avLDH4E9xSVg). Magnitude: 0.1.
+- Entry permits: the UK wants an electronic travel authorisation (ETA) from each traveller, babies included, at 20 pounds. ETIAS for Europe is not in operation and takes no applications; a site that sells one is a fraud. The Entry/Exit System has replaced passport stamps since 2026-04-10. Source: [gov.uk](https://www.gov.uk/guidance/apply-for-an-electronic-travel-authorisation-eta), [ETIAS](https://home-affairs.ec.europa.eu/policies/schengen/smart-borders/european-travel-information-authorisation-system_en), [EES](https://home-affairs.ec.europa.eu/policies/schengen/smart-borders/entry-exit-system_en). Magnitude: 0.4 (new documents per traveller).
+- Japan: unchanged. Amphetamine medicines cannot be brought in even for treatment, lisdexamfetamine needs a permit in advance, and the Tokyo office takes no last-minute applications. Source: [Narcotics Control Department](https://www.ncd.mhlw.go.jp/en/application2.html). Magnitude: 0.1.
+- Hotel prices in the US: a price for lodging must be the total with every mandatory fee, shown more prominently than any other price. Taxes may be left out until checkout. A site that leads with a price without its resort fee breaks the rule. Source: [16 CFR part 464](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-464). Magnitude: 0.3.
+- Not re-checked: the emirates (the medicine page moved, and the new agency's site shows no import page without a sign-in), weather, the rental arithmetic, the Google Maps page (due 2027-03-12).
 
 ## R-20261120-1: seed (2026-11-20)
 
@@ -17,7 +47,7 @@ Seeded from the planning session that started this plugin and from general knowl
 - Medicines: allowed in pills or solid form in unlimited amounts if screened; original labelled bottles are advised and some states require them. Source: tsa.gov medications page.
 
 ### Cannabis and controlled medicines
-- Cannabis stays illegal under federal law, and TSA refers finds to local police; legal state to legal state is still federal ground at the airport. Hemp-derived and FDA-approved (Epidiolex) products are the exception. Source: tsa.gov "Medical marijuana". *Recheck: rescheduling news.*
+- Cannabis stays illegal under federal law, and TSA refers finds to local police; legal state to legal state is still federal ground at the airport. Hemp-derived and FDA-approved (Epidiolex) products are the exception. Source: tsa.gov "Medical marijuana". *Superseded by R-20261222-1.*
 - Schedule II stimulants (common ADHD medicines) travel fine domestically in original bottles; abroad, check the destination country's rules (Japan, UAE are strict). *Japan and UAE verified in R-20261120-2 / R-20261120-3.*
 
 ### Rideshare against rental, heuristics

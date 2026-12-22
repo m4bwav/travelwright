@@ -1,27 +1,41 @@
 # Learnings: travelwright
 
-Lessons that save time or prevent a wrong plan. Owner-specific facts go in `TRAVELWRIGHT_HOME`, not here.
+Lessons that save time or prevent a wrong plan. Owner-specific facts go in `TRAVELWRIGHT_HOME`, not here. Used by [SKILL.md](SKILL.md). Findings with sources are in [RESEARCH.md](RESEARCH.md), changes in [CHANGELOG.md](CHANGELOG.md), test runs in [TESTS.md](TESTS.md). Lessons that became steps, rules or code are in [LEARNINGS-ARCHIVE.md](LEARNINGS-ARCHIVE.md).
 
-- L-001 `bookings-before-plan` (2026-11-20): the user named a city, but the hotel in email was an hour away near the hosts. A plan written from the city name had to be redone. Read the bookings first.
-- L-002 `gmail-booking-query` (2026-11-20): `(hotel OR reservation OR booking OR confirmation OR airbnb OR flight) (<city> OR <state> OR <airport codes>) newer_than:120d` found every booking. Confirmations were forwarded between partners, so search the forwarded copies too.
-- L-003 `long-flight-emails` (2026-11-20): airline emails run 80K+ characters. Pull fields with tw.py extract (or jq/python with `PYTHONIOENCODING=utf-8` on Windows) instead of reading them whole.
-- L-004 `family-facts-on-disk` (2026-11-20): ages, birthdays, medicines, sensory and diet needs were already on the family tree pages. Read them before asking. A birthday and a holiday both fell inside the trip.
-- L-005 `school-only-meds` (2026-11-20): some medicines are taken only on school days; ask once or check the page, and leave them out of the packing list.
-- L-006 `already-paid` (2026-11-20): the user had already paid for the airport ride. Check ride and transfer receipts before telling them to book one.
-- L-007 `car-seat-age-at-travel` (2026-11-20): car-seat rules depend on the child's age on the travel date and on the destination state's law.
-- L-008 `no-forecast-yet` (2026-11-20): five days out no real forecast turned up in search. Say so, give typical weather, point to weather.gov.
-- L-009 `recompute-costs` (2026-11-20): the user wanted Uber against rental recomputed each time they gave a new fact. Show the arithmetic.
-- L-010 `ride-with-hotel-name` (2026-11-20, build): a ride receipt naming a "Suites" hotel was read as a stay. Classify rides before stays unless the text has check-in or check-out.
-- L-011 `flight-status-route` (2026-11-27): for day-of flight status, FlightStats tracker pages (`flightstats.com/v2/flight-tracker/<AA>/<num>?year=&month=&date=`) load through WebFetch and give status, gates and estimates. FlightAware and Flightradar24 return 403, and nasstatus.faa.gov is a JavaScript shell with no text. FlightStats airport-conditions pages run ~18K tokens each, so fetch them in a subagent that returns only the delay level and weather. "On time" a day ahead means nothing; gates moved twice on the travel day, so recheck within a few hours of departure.
-- L-012 `outdoor-pool-cold` (2026-12-12, user correction): the user wanted a pool for a winter night; an outdoor-pool resort was offered as the top pick with "heat not confirmed" as a caveat, and the user threw it out at once. In cool weather a pool means an indoor pool. Rule outdoor-only stops out before ranking, heated or not, unless the user says an outdoor pool is fine. `tw.py stops` now does it (SKILL rule 5).
-- L-013 `route-need-not-be-direct` (2026-12-12, user correction): the first shortlist kept to the shortest route; the user said the route did not have to be the most direct. A detour adding about 1 h 20 min in total reached the best stop. Compare total hours against the direct drive instead of filtering by route.
-- L-014 `deadline-in-destination-zone` (2026-12-12): the arrival deadline was in a zone an hour ahead of the start, which took an hour off day 2. Work back from the deadline in the destination's zone; `tw.py stops` gives the latest time to leave the stop.
-- L-015 `drive-times-from-maps` (2026-12-12): Google Maps directions pages (`google.com/maps/dir/<A>/<B>`) in the cloud browser gave consistent times and miles. The public OSRM demo router was refused by the sandbox proxy (403). Distance-calculator sites through WebFetch were slow, bot-checked or wrong (one was about 10 percent high).
-- L-016 `no-bookings-state-defaults` (2026-12-12): mail and calendar held nothing for the trip yet. State the defaults assumed (departure morning, party size, room type, deadline) at the top and carry on; the user corrects what is wrong.
-- L-017 `rate-is-not-the-total` (2026-12-12): taxes and mandatory resort or destination fees added 7 to 30 percent to the headline nightly rate on four hotels. Read the total on the rate details page and quote both; never compute it.
-- L-018 `beds-not-guaranteed` (2026-12-12): the cheapest "1 King or 2 Queen" rate did not guarantee two beds; the room that did cost more. Two-queen rooms slept 4 at most, so a party of 5 needs a suite or two rooms.
-- L-019 `pool-facts-on-own-page` (2026-12-12): "pool" on a listing said nothing about that night. One resort's water playground was unheated and shut from November to February; one hotel's pool sat in an athletic club that closed at 7 PM on some weekdays, with no holiday hours posted; one resort's own pages disagreed on whether children may use the indoor pool. "Heated" found only on third-party pages stays unverified. When the hotel's pages do not settle it, say so and give the phone number.
-- L-020 `event-pages-check-the-year` (2026-12-12): holiday show times came from this year's tourism listing, but restaurant holiday hours turned up only in last year's news article. Check the year on the page; last year's hours are a lead, not a fact.
-- L-021 `booking-pages-are-heavy` (2026-12-12): one hotel-chain page snapshot ran about 15K tokens. Do dated rate lookups in a subagent that returns only the fields, with a read-only brief (dates and guest counts only, no sign-in, stop at the price), and use snapshot find or filter. One chain's booking engine errored twice and another put up a human check: report the price as not read; do not fill it from an aggregator.
-- L-022 `check-in-age` (2026-12-12): a casino resort needed the adult checking in to be 21 or over. Note the minimum check-in age and the cancellation deadline with the price.
-- L-023 `drive-trip-not-abroad` (2026-12-12, build): render treated a trip with no flights as abroad and printed passport and flight ID lines for a road trip. Drive legs now make it domestic unless `abroad` is set.
+Entry shape: `### L-NNN · date · title (code)`, then Trigger, Hypothesis, Rule, Evidence, Scope, Status.
+
+### L-025 · 2026-12-22 · Which official pages answer a script (`pages-that-answer`)
+
+- Trigger: in one refresh the New York Senate, California's bill site and LegiScan refused every request (403), and uber.com answered 406 until the request carried an `Accept: text/html` header.
+- Hypothesis: the first three block programs on purpose. Uber's server only negotiates the content type, and a bare client sends none.
+- Rule: read state car-seat law in the table of the Insurance Institute for Highway Safety, New York's statute at newyork.public.law and federal rules at ecfr.gov. Send an `Accept` header to uber.com. Leave a page that refuses, and use another source.
+- Evidence: [RESEARCH.md](RESEARCH.md), R-20261222-1, search plan.
+- Scope: skill
+- Status: active · helpful 0 · harmful 0 · last_confirmed 2026-12-22
+
+### L-024 · 2026-12-22 · An exception to a ban expires on its own (`exception-has-its-own-date`)
+
+- Trigger: the notes said that hemp products are the exception to the federal cannabis ban. The ban was a dated claim, the exception was not, and since 2026-12-11 it is wrong for most hemp gummies, drinks and many CBD oils.
+- Hypothesis: a refresh re-checks what is listed as a claim. A half-sentence behind "except" is read as part of the rule and never looked up again.
+- Rule: give every exception that lets a traveller pack something its own entry in `volatile_claims`, with its own source and date.
+- Evidence: [RESEARCH.md](RESEARCH.md), R-20261222-1, hemp.
+- Scope: skill
+- Status: active · helpful 0 · harmful 0 · last_confirmed 2026-12-22
+
+### L-021 · 2026-12-12 · Hotel booking pages are heavy (`booking-pages-are-heavy`)
+
+- Trigger: one hotel-chain page snapshot ran about 15K tokens.
+- Hypothesis: the page carries every rate, picture text and script of the chain, and a snapshot returns all of it.
+- Rule: Do dated rate lookups in a subagent that returns only the fields, with a read-only brief (dates and guest counts only, no sign-in, stop at the price), and use snapshot find or filter. One chain's booking engine errored twice and another put up a human check: report the price as not read; do not fill it from an aggregator.
+- Evidence: one planning session with seven hotels, 2026-12-12.
+- Scope: skill
+- Status: active · helpful 0 · harmful 0 · last_confirmed 2026-12-12
+
+### L-011 · 2026-11-27 · Where flight status can be read (`flight-status-route`)
+
+- Trigger: day-of flight status was needed and two of the well-known sites refused the request.
+- Hypothesis: they block programs, and the FAA page builds its text in the browser.
+- Rule: for day-of flight status, FlightStats tracker pages (`flightstats.com/v2/flight-tracker/<AA>/<num>?year=&month=&date=`) load through WebFetch and give status, gates and estimates. FlightAware and Flightradar24 return 403, and nasstatus.faa.gov is a JavaScript shell with no text. FlightStats airport-conditions pages run ~18K tokens each, so fetch them in a subagent that returns only the delay level and weather. "On time" a day ahead means nothing; gates moved twice on the travel day, so recheck within a few hours of departure.
+- Evidence: checked 2026-11-27 on the day of a flight.
+- Scope: skill
+- Status: active · helpful 0 · harmful 0 · last_confirmed 2026-11-27

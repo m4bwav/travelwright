@@ -1,5 +1,14 @@
 # Changelog: travelwright
 
+Changes to [SKILL.md](SKILL.md) and its companions, newest first. Findings are in [RESEARCH.md](RESEARCH.md), lessons in [LEARNINGS.md](LEARNINGS.md), test runs in [TESTS.md](TESTS.md).
+
+## 0.5.1 (2026-12-22)
+- Hemp THC gummies, THC drinks and full-spectrum CBD oil stay home: since 2026-12-11 most are controlled substances under federal law again. The notes still called hemp the exception (R-20261222-1, L-024).
+- Uber Car Seat runs in seven areas instead of two. NYC app rides need no child restraint either, says the city. California tests the belt fit of children from 8 to 15 from 2027-01-01. State car-seat law is read from one table (IIHS).
+- Abroad: the UK's ETA for each traveller, ETIAS not running yet. An ID up to two years past its date is accepted by TSA. US hotels must show the price with mandatory fees.
+- `tw.py events` works without `--people` and lists Easter Sunday, Columbus Day and Veterans Day. A birthday on 29 February shows on the 28th in a common year.
+- Record files in the evergreen shape: lessons that became rules moved to [LEARNINGS-ARCHIVE.md](LEARNINGS-ARCHIVE.md), evals in the standard list with one new outcome case (A3).
+
 ## 0.5.0 (2026-12-12)
 - New `tw.py stops`: compares overnight stops on a multi-day drive from a plan.json. Works back from the arrival deadline in each place's time zone (arrival at the stop, latest time to leave it), minutes against the direct drive, cost with parking, flags to resolve, and Google Maps links for legs not read yet. `--md` prints a table.
 - Fit the date (SKILL rule 5, L-012): with a pool wanted, an outdoor-only pool is ruled out below 75 F, or from November to March when no high is given, heated or not, unless the plan records that the user is fine with it. A closed pool or one that bars children is ruled out too.
