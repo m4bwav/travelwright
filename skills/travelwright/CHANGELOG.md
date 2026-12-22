@@ -2,6 +2,10 @@
 
 Changes to [SKILL.md](SKILL.md) and its companions, newest first. Findings are in [RESEARCH.md](RESEARCH.md), lessons in [LEARNINGS.md](LEARNINGS.md), test runs in [TESTS.md](TESTS.md).
 
+## 0.5.2 (2026-12-22)
+
+- `tw.py --help` says what each of its 4 commands does. It printed only the first line of the script's own text; the list was in the file all along.
+
 ## 0.5.1 (2026-12-22)
 - Hemp THC gummies, THC drinks and full-spectrum CBD oil stay home: since 2026-12-11 most are controlled substances under federal law again. The notes still called hemp the exception (R-20261222-1, L-024).
 - Uber Car Seat runs in seven areas instead of two. NYC app rides need no child restraint either, says the city. California tests the belt fit of children from 8 to 15 from 2027-01-01. State car-seat law is read from one table (IIHS).

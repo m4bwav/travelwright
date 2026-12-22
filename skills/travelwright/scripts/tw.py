@@ -6,6 +6,7 @@ Standard library only (Python 3.9+). Prints JSON unless told to write a file.
   tw.py extract <email.json>... [-o trip.json]   flights, hotels, cars, rides from saved emails
   tw.py events  <trip.json> --people <dir>       birthdays and US holidays inside the trip dates
   tw.py render  <trip.json> [--people <dir>] [-o checklist.md] [--today YYYY-MM-DD]
+                                                 the trip as a dated checklist
   tw.py stops   <plan.json> [--md] [-o file]     compare overnight stops on a multi-day drive
 
 An email JSON file is either one message or a list of them. Each message may be the Gmail
@@ -652,7 +653,7 @@ def stops_md(res):
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="tw.py", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(prog="tw.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("extract"); a.add_argument("emails", nargs="+"); a.add_argument("-o", "--out")
     a.add_argument("--people", help="FamilyTree people folder: adds events to trip.json")
