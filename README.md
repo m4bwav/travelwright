@@ -12,6 +12,7 @@ Local facts in the checklist (car-seat laws, airport rides, store hours) come wi
 - Birthdays and US holidays that fall inside the trip.
 - Car seats by age and by the destination state's law, and where a rideshare or taxi can or cannot take a young child.
 - Controlled medicines abroad: amphetamine medicines are banned in Japan, and the UAE needs a permit or a declaration at arrival.
+- Things that were fine to pack last time: since December 2026 most hemp THC gummies, THC drinks and many CBD oils are controlled substances again under US federal law.
 - Rental car against rideshare, with the arithmetic shown, redone when you correct a fact.
 - On a long drive, where to stop for the night: each stop worked back from when you have to arrive, across time zones, with the full price. A hotel whose pool is outdoors is ruled out for a cold night.
 

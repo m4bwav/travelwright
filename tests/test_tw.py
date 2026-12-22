@@ -98,6 +98,34 @@ class Dates(unittest.TestCase):
         ev = tw.events({"trip": {"start": "2026-11-21", "end": "2026-11-27"}}, None)
         self.assertEqual([e["event"] for e in ev], ["Thanksgiving", "Black Friday"])
 
+    def test_easter_known_dates(self):
+        """The earliest and the latest possible date included."""
+        for y, m, d in ((1818, 3, 22), (1943, 4, 25), (2000, 4, 23), (2024, 3, 31), (2025, 4, 20), (2026, 4, 5), (2027, 3, 28), (2038, 4, 25)):
+            self.assertEqual(tw.easter(y), tw.dt.date(y, m, d))
+
+    def test_every_holiday_is_there(self):
+        h = {n: d.isoformat() for d, n in tw.us_holidays(2027).items()}
+        self.assertEqual((h["Columbus Day / Indigenous Peoples' Day"], h["Veterans Day"], h["Easter Sunday"]), ("2027-10-11", "2027-11-11", "2027-03-28"))
+        self.assertEqual(len(h), 16)
+
+    def test_birthday_on_29_february(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "lee-sample.md"), "w", encoding="utf-8") as f:
+                f.write("# Lee Sample\n\n- Birthdate: 2020-02-29\n")
+
+            def got(a, b):
+                return [(e["date"], e["event"]) for e in tw.events({"trip": {"start": a, "end": b}}, d) if e["kind"] == "birthday"]
+            self.assertEqual(got("2027-02-26", "2027-03-02"), [("2027-02-28", "Lee Sample's birthday (turns 7)")])
+            self.assertEqual(got("2028-02-26", "2028-03-02"), [("2028-02-29", "Lee Sample's birthday (turns 8)")])
+
+    def test_events_without_people(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "trip.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"trip": {"start": "2026-12-24", "end": "2026-12-26"}, "items": []}, f)
+            r = subprocess.run([sys.executable, tw.__file__, "events", p], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual([e["event"] for e in json.loads(r.stdout)], ["Christmas Eve", "Christmas Day"], r.stderr)
+
 
 class Render(unittest.TestCase):
     def test_checklist(self):
