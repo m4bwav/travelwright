@@ -25,6 +25,8 @@ In Claude Code:
     /plugin marketplace add m4bwav/travelwright
     /plugin install travelwright@travelwright
 
+Google Antigravity: `agy plugin install https://github.com/m4bwav/travelwright`.
+
 As a plain skill for any agent that reads Agent Skills (Copilot, Codex, Cursor and others), clone the repository and link `skills/travelwright` into the agent's skills folder.
 
 The agent needs read access to your mail (the Gmail connector in Claude, for example) to find bookings. Drive and family notes are optional; without them it asks about each traveller once.
